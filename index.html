@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ちょこっと寄付マップ（乳児院・子育て支援）</title>
+  <!-- Leaflet & MarkerCluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --primary: #2563eb;
+      --nyujiin: #ec4899;
+      --kosodate: #10b981;
+      --amazon: #f59e0b;
+      --text: #1f2937;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+    header {
+      background: #fff;
+      padding: 10px 14px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 1000;
+    }
+    header h1 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .filters {
+      display: flex;
+      gap: 6px;
+    }
+    .filter-btn {
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn.active[data-cat="all"] { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .filter-btn.active[data-cat="nyujiin"] { background: var(--nyujiin); color: #fff; border-color: var(--nyujiin); }
+    .filter-btn.active[data-cat="kosodate"] { background: var(--kosodate); color: #fff; border-color: var(--kosodate); }
+    #map {
+      flex: 1;
+      width: 100%;
+    }
+    .notice-bar {
+      background: #fffbeb;
+      color: #92400e;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-top: 1px solid #fde68a;
+      text-align: center;
+    }
+    /* カスタムピン */
+    .custom-pin {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+    .pin-nyujiin { background: var(--nyujiin); }
+    .pin-kosodate { background: var(--kosodate); }
+    /* ポップアップ内デザイン */
+    .popup-wrap {
+      min-width: 220px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .badge-nyujiin { background: var(--nyujiin); }
+    .badge-kosodate { background: var(--kosodate); }
+    .popup-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .popup-area {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 10px;
+    }
+    .popup-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .btn-link {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .btn-amazon {
+      background: var(--amazon);
+      color: #111827;
+    }
+    .btn-facility {
+      background: #f3f4f6;
+      color: #1f2937;
+      border: 1px solid #d1d5db;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>ちょこっと寄付マップ</h1>
+    <div class="filters">
+      <button class="filter-btn active" data-cat="all">すべて</button>
+      <button class="filter-btn" data-cat="nyujiin">乳児院</button>
+      <button class="filter-btn" data-cat="kosodate">子育て支援</button>
+    </div>
+  </header>
+
+  <div id="map"></div>
+
+  <div class="notice-bar">
+    ※防犯・プライバシー配慮のため、各施設のピンは実際の住所ではなく最寄りの市区町村庁舎（市役所・区役所）付近に集約表示しています。
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>
+    const map = L.map("map").setView([36.5, 138.0], 5);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 18
+    }).addTo(map);
+
+    const clusterGroup = L.markerClusterGroup({
+      spiderfyOnMaxZoom: true,
+      showCoverageOnHover: false,
+      zoomToBoundsOnClick: true,
+      maxClusterRadius: 40,
+      spiderfyDistanceMultiplier: 1.6
+    });
+    map.addLayer(clusterGroup);
+
+    let allData = null;
+
+    function createPinIcon(category) {
+      const cls = category === "nyujiin" ? "pin-nyujiin" : "pin-kosodate";
+      return L.divIcon({
+        className: "",
+        html: `<div class="custom-pin ${cls}"></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+        popupAnchor: [0, -10]
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderMarkers(filterCategory = "all") {
+      if (!allData) return;
+      clusterGroup.clearLayers();
+
+      allData.facilities.forEach((item) => {
+        if (filterCategory !== "all" && item.category !== filterCategory) return;
+
+        const city = allData.cities[item.cityKey];
+        if (!city) return;
+
+        const isNyujiin = item.category === "nyujiin";
+        const catLabel = isNyujiin ? "乳児院" : "子育て支援";
+        const badgeCls = isNyujiin ? "badge-nyujiin" : "badge-kosodate";
+
+        const amazonBtn = item.amazonUrl
+          ? `<a class="btn-link btn-amazon" href="${escapeHtml(item.amazonUrl)}" target="_blank" rel="noopener noreferrer">🎁 Amazonほしい物リストを開く</a>`
+          : "";
+        const facilityBtn = item.facilityUrl
+          ? `<a class="btn-link btn-facility" href="${escapeHtml(item.facilityUrl)}" target="_blank" rel="noopener noreferrer">🔗 施設ページを見る</a>`
+          : "";
+
+        const popupHtml = `
+          <div class="popup-wrap">
+            <span class="badge ${badgeCls}">${catLabel}</span>
+            <div class="popup-title">${escapeHtml(item.name)}</div>
+            <div class="popup-area">${escapeHtml(city.label)} 付近に表示</div>
+            <div class="popup-actions">
+              ${amazonBtn}
+              ${facilityBtn}
+            </div>
+          </div>
+        `;
+
+        const marker = L.marker([city.lat, city.lng], {
+          icon: createPinIcon(item.category)
+        }).bindPopup(popupHtml);
+
+        clusterGroup.addLayer(marker);
+      });
+    }
+
+    // フィルタボタン切り替え
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderMarkers(btn.dataset.cat);
+      });
+    });
+
+    // data.json 読み込み
+    fetch("./data.json")
+      .then((res) => {
+        if (!res.ok) throw new Error("data.jsonの読み込みに失敗しました");
+        return res.json();
+      })
+      .then((data) => {
+        allData = data;
+        renderMarkers("all");
+      })
+      .catch((err) => {
+        console.error(err);
+        alert("データの読み込みに失敗しました。GitHub Pagesやローカルサーバー経由で開いてください。");
+      });
+  </script>
+</body>
+</html>
