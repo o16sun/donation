@@ -70,6 +70,7 @@
       padding: 6px 12px;
       border-top: 1px solid #fde68a;
       text-align: center;
+      line-height: 1.4;
     }
     /* カスタムピン */
     .custom-pin {
@@ -83,7 +84,8 @@
     .pin-kosodate { background: var(--kosodate); }
     /* ポップアップ内デザイン */
     .popup-wrap {
-      min-width: 220px;
+      min-width: 230px;
+      max-width: 280px;
       font-size: 13px;
       line-height: 1.5;
     }
@@ -106,7 +108,25 @@
     .popup-area {
       font-size: 12px;
       color: #6b7280;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
+    }
+    .popup-summary {
+      font-size: 12px;
+      color: #374151;
+      background: #f9fafb;
+      border-left: 3px solid #d1d5db;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+      border-radius: 0 4px 4px 0;
+    }
+    .popup-note {
+      font-size: 11px;
+      color: #92400e;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      padding: 5px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
     }
     .popup-actions {
       display: flex;
@@ -147,7 +167,7 @@
   <div id="map"></div>
 
   <div class="notice-bar">
-    ※防犯・プライバシー配慮のため、各施設のピンは実際の住所ではなく最寄りの市区町村庁舎（市役所・区役所）付近に集約表示しています。
+    ※防犯・プライバシー配慮のため、各施設のピンは実際の住所ではなく最寄りの市区町村庁舎（市役所・区役所）付近に集約表示しています。施設紹介文は「ちょこっと寄付」および各施設情報から抜粋しています。
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -190,6 +210,12 @@
         .replace(/"/g, "&quot;");
     }
 
+    function truncateText(str, maxLen = 70) {
+      const text = String(str || "").trim().replace(/\s+/g, " ");
+      if (!text) return "";
+      return text.length > maxLen ? text.slice(0, maxLen) + "…" : text;
+    }
+
     function renderMarkers(filterCategory = "all") {
       if (!allData) return;
       clusterGroup.clearLayers();
@@ -204,9 +230,26 @@
         const catLabel = isNyujiin ? "乳児院" : "子育て支援";
         const badgeCls = isNyujiin ? "badge-nyujiin" : "badge-kosodate";
 
-        const amazonBtn = item.amazonUrl
-          ? `<a class="btn-link btn-amazon" href="${escapeHtml(item.amazonUrl)}" target="_blank" rel="noopener noreferrer">🎁 Amazonほしい物リストを開く</a>`
+        const summaryText = truncateText(item.summary, 70);
+        const summaryHtml = summaryText
+          ? `<div class="popup-summary">${escapeHtml(summaryText)}</div>`
           : "";
+
+        const status = String(item.wishlistStatus || (item.amazonUrl ? "ok" : "none")).trim();
+        let statusNoteHtml = "";
+        let amazonBtn = "";
+
+        if (status === "empty") {
+          statusNoteHtml = `<div class="popup-note">※現在アイテム0件／補充待ちの可能性があります</div>`;
+          if (item.amazonUrl) {
+            amazonBtn = `<a class="btn-link btn-amazon" href="${escapeHtml(item.amazonUrl)}" target="_blank" rel="noopener noreferrer">🎁 Amazonほしい物リストを確認</a>`;
+          }
+        } else if (status === "ok" && item.amazonUrl) {
+          amazonBtn = `<a class="btn-link btn-amazon" href="${escapeHtml(item.amazonUrl)}" target="_blank" rel="noopener noreferrer">🎁 Amazonほしい物リストを開く</a>`;
+        } else if (status === "none") {
+          statusNoteHtml = `<div class="popup-note">※ほしい物リスト未公開・確認中です</div>`;
+        }
+
         const facilityBtn = item.facilityUrl
           ? `<a class="btn-link btn-facility" href="${escapeHtml(item.facilityUrl)}" target="_blank" rel="noopener noreferrer">🔗 施設ページを見る</a>`
           : "";
@@ -216,6 +259,8 @@
             <span class="badge ${badgeCls}">${catLabel}</span>
             <div class="popup-title">${escapeHtml(item.name)}</div>
             <div class="popup-area">${escapeHtml(city.label)} 付近に表示</div>
+            ${summaryHtml}
+            ${statusNoteHtml}
             <div class="popup-actions">
               ${amazonBtn}
               ${facilityBtn}
