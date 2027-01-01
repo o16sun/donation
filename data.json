@@ -1,61 +1,31 @@
 {
   "cities": {
-    "kyoto_nakagyo": {
-      "label": "京都市中京区（区役所付近）",
-      "lat": 35.0116,
-      "lng": 135.7511
-    },
-    "osaka_kita": {
-      "label": "大阪市北区（市役所付近）",
-      "lat": 34.6937,
-      "lng": 135.5023
-    },
-    "tokyo_shinjuku": {
-      "label": "東京都新宿区（区役所付近）",
-      "lat": 35.6938,
-      "lng": 139.7034
+    "asahikawa": {
+      "label": "北海道旭川市（市役所付近）",
+      "lat": 43.7676,
+      "lng": 142.365
     }
   },
   "facilities": [
     {
-      "id": "n-001",
+      "id": "hokkaido-001",
       "category": "nyujiin",
-      "name": "サンプル乳児院A",
-      "cityKey": "kyoto_nakagyo",
-      "amazonUrl": "https://www.amazon.co.jp/hz/wishlist/ls/EXAMPLE1",
-      "facilityUrl": "https://chocotto-kifu.com/nyujiin/"
+      "name": "児童養護施設 旭川育児院",
+      "cityKey": "asahikawa",
+      "amazonUrl": "https://www.amazon.co.jp/hz/wishlist/ls/ZXFABGKZDKQUU",
+      "facilityUrl": "",
+      "wishlistStatus": "empty",
+      "summary": ""
     },
     {
-      "id": "n-002",
+      "id": "hokkaido-002",
       "category": "nyujiin",
-      "name": "サンプル乳児院B",
-      "cityKey": "kyoto_nakagyo",
-      "amazonUrl": "https://www.amazon.co.jp/hz/wishlist/ls/EXAMPLE2",
-      "facilityUrl": "https://chocotto-kifu.com/nyujiin/"
-    },
-    {
-      "id": "k-001",
-      "category": "kosodate",
-      "name": "サンプル子育て支援施設C",
-      "cityKey": "kyoto_nakagyo",
-      "amazonUrl": "https://www.amazon.co.jp/hz/wishlist/ls/EXAMPLE3",
-      "facilityUrl": "https://chocotto-kifu.com/kosodate-shien/"
-    },
-    {
-      "id": "k-002",
-      "category": "kosodate",
-      "name": "サンプル子育て支援施設D",
-      "cityKey": "osaka_kita",
-      "amazonUrl": "",
-      "facilityUrl": "https://chocotto-kifu.com/kosodate-shien/"
-    },
-    {
-      "id": "n-003",
-      "category": "nyujiin",
-      "name": "サンプル乳児院E",
-      "cityKey": "tokyo_shinjuku",
-      "amazonUrl": "https://www.amazon.co.jp/hz/wishlist/ls/EXAMPLE4",
-      "facilityUrl": "https://chocotto-kifu.com/nyujiin/"
+      "name": "自立援助ホームいちご",
+      "cityKey": "asahikawa",
+      "amazonUrl": "https://www.amazon.co.jp/hz/wishlist/ls/2M0C001ASYU7II",
+      "facilityUrl": "https://ichigo-home.studio.site",
+      "wishlistStatus": "ok",
+      "summary": ""
     }
   ]
 }
